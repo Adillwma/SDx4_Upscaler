@@ -5,7 +5,8 @@ Upscale pictures up to 4× on your own computer with the
 Nothing is uploaded.
 
 > **Version 2 is a beta and a complete rewrite.** The original PyQt6 app (v0.9.1) is kept in
-> [`legacy/`](legacy/).
+> [`legacy/`](legacy/). The Windows installer and NVIDIA cards haven't been tested yet: please
+> [report](https://github.com/Adillwma/SDx4_Upscaler/issues) what you find.
 
 ## What it does
 
@@ -26,6 +27,11 @@ Nothing is uploaded.
 - An NVIDIA card is strongly recommended for Stable Diffusion. Without one, use Fast.
 - Up to 6 GB of disk space for the engine, plus 1.7 GB for the Stable Diffusion model.
 - Internet for the first start and for downloading models. After that it works offline.
+
+## Install
+
+Installers are on the [releases page](https://github.com/Adillwma/SDx4_Upscaler/releases) once a
+version is published. Until then, run it from source as described under [Development](#development).
 
 ## Command line
 
@@ -88,7 +94,7 @@ on GitHub. They are not code-signed, so Windows shows a warning until a certific
 
 | Model | Licence |
 |---|---|
-| Stable Diffusion x4 upscaler | [CreativeML Open RAIL++-M](https://huggingface.co/stabilityai/stable-diffusion-2/blob/main/LICENSE-MODEL) |
+| Stable Diffusion x4 upscaler | [CreativeML Open RAIL++-M](https://huggingface.co/stabilityai/stable-diffusion-x4-upscaler) |
 | Real-ESRGAN | [BSD-3-Clause](https://github.com/xinntao/Real-ESRGAN/blob/master/LICENSE) |
 | GFPGAN | [Apache-2.0, with third-party parts under other terms](https://github.com/TencentARC/GFPGAN/blob/master/LICENSE) |
 | YuNet face detector (included) | [MIT](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) |

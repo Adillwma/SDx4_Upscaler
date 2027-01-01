@@ -113,3 +113,9 @@ def test_limits_are_checked_before_the_work():
         image_io.check_size(5000, 100, 4, 4, "webp")
     with pytest.raises(EngineError, match="free memory"):
         image_io.check_size(200_000, 200_000, 4, 4, "png")
+
+
+def test_other_formats_are_refused_whatever_their_name(tmp_path):
+    Image.new("RGB", (8, 8)).save(tmp_path / "fake.png", "EPS")
+    with pytest.raises(EngineError, match="not an image"):
+        image_io.load(tmp_path / "fake.png")

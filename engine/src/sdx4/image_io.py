@@ -19,6 +19,8 @@ from .errors import EngineError
 Image.MAX_IMAGE_PIXELS = None
 
 INPUT_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff", ".gif"}
+# Pillow goes by content, not by name. Keep disguised files away from its other parsers.
+INPUT_FORMATS = ("PNG", "JPEG", "WEBP", "BMP", "TIFF", "GIF")
 MAX_INPUT_PIXELS = 400_000_000
 MAX_SIDE = {"jpg": 65_500, "webp": 16_383, "png": 1_000_000}
 ORIENTATION_TAG = 0x0112
@@ -46,7 +48,7 @@ class SourceImage:
 
 def _open(path: str | Path) -> Image.Image:
     try:
-        image = Image.open(path)
+        image = Image.open(path, formats=INPUT_FORMATS)
     except FileNotFoundError:
         raise EngineError(f"{Path(path).name} could not be found.") from None
     except Exception as exc:
