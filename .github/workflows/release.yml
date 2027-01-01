@@ -1,0 +1,47 @@
+# Push a tag such as v2.0.0 to build installers into a draft release.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            bundles: nsis
+          - os: ubuntu-22.04
+            bundles: deb
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri
+      - run: uv run --no-project --python 3.12 scripts/prepare_bundle.py
+      - run: npm ci
+        working-directory: app
+      - run: npx tauri build --bundles ${{ matrix.bundles }} --config src-tauri/tauri.bundle.conf.json
+        working-directory: app
+      - name: Add the installer to a draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
+            || gh release create "$GITHUB_REF_NAME" --draft --title "SDx4 $GITHUB_REF_NAME" --generate-notes \
+            || true
+          find app/src-tauri/target/release/bundle -type f \( -name '*.exe' -o -name '*.deb' \) -print0 \
+            | xargs -0 gh release upload "$GITHUB_REF_NAME" --clobber
