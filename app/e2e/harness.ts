@@ -98,7 +98,7 @@ for name, w, h in json.loads(sys.argv[1]):
   private async invoke(command: string, args: any): Promise<unknown> {
     switch (command) {
       case "setup_status":
-        return { installed: true, can_install: false };
+        return { installed: true, update: false, can_install: false };
       case "engine_start":
         return this.start();
       case "engine_send":
@@ -116,7 +116,7 @@ for name, w, h in json.loads(sys.argv[1]):
       case "plugin:path|join":
         return join(...(args.paths as [string]));
       case "plugin:app|version":
-        return "2.0.0-beta.1";
+        return "2.0.0-beta.2";
       case "plugin:opener|reveal_item_in_dir":
         return void this.opened.push(...[args.paths ?? args.path].flat());
       case "plugin:window|destroy":

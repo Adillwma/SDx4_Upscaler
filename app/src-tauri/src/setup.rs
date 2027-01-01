@@ -39,6 +39,8 @@ impl Setup {
 #[derive(Serialize)]
 pub struct Status {
     installed: bool,
+    /// An engine from an earlier version of the app is there to build on.
+    update: bool,
     /// False for a build without the bundled engine files (a developer build).
     can_install: bool,
 }
@@ -108,6 +110,7 @@ fn uv() -> Option<PathBuf> {
 pub fn setup_status(app: AppHandle) -> Status {
     Status {
         installed: python(&app).is_some(),
+        update: engine_dir(&app).is_some_and(|dir| python_in(&dir.join("venv")).is_file()),
         can_install: uv().is_some() && wheel(&app).is_some() && fingerprint(&app).is_some(),
     }
 }
@@ -167,21 +170,30 @@ fn install(app: &AppHandle) -> Result<(), String> {
             .env_remove("VIRTUAL_ENV");
         command
     };
-    run(
-        app,
-        base()
-            .args(["venv", "--clear", "--python", "3.12"])
-            .arg(&venv),
-    )?;
-    run(
-        app,
-        base()
-            .args(["pip", "install", "--torch-backend", "auto", "--python"])
-            .arg(python_in(&venv))
-            .arg("--requirements")
-            .arg(&requirements)
-            .arg(&wheel),
-    )?;
+    let fill = || {
+        run(
+            app,
+            base()
+                .args(["pip", "install", "--torch-backend", "auto"])
+                // The version alone doesn't tell whether the engine changed.
+                .args(["--reinstall-package", "sdx4-engine", "--python"])
+                .arg(python_in(&venv))
+                .arg("--requirements")
+                .arg(&requirements)
+                .arg(&wheel),
+        )
+    };
+    // Updating in place only downloads what changed, not all of PyTorch.
+    let updated = python_in(&venv).is_file() && fill().is_ok();
+    if !updated {
+        run(
+            app,
+            base()
+                .args(["venv", "--clear", "--python", "3.12"])
+                .arg(&venv),
+        )?;
+        fill()?;
+    }
     fs::write(dir.join("installed"), fingerprint).map_err(|e| e.to_string())?;
     // Kept until now so that a failed setup can continue where it stopped.
     let _ = fs::remove_dir_all(dir.join("cache"));

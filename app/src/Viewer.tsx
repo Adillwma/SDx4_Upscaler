@@ -27,6 +27,7 @@ interface Props {
   live: LivePreview;
   test: TestResult | null;
   testing: Rect | null;
+  paused: boolean;
   canTest: boolean;
   onTest: (area: Rect) => void;
   onError: (message: string) => void;
@@ -281,7 +282,10 @@ export function Viewer(props: Props) {
         )}
 
         {ownTest && <div className="frame" style={place(ownTest)} />}
-        {testing && <div className="frame busy" style={place(testing)} />}
+        {running && item.working && (
+          <Scan image={image} area={item.working} paused={props.paused} style={whole} />
+        )}
+        {testing && <Scan image={image} area={testing} paused={false} style={whole} />}
         {candidate && <div className="frame" style={place(candidate)} />}
 
         {comparing && right > left && (
@@ -361,6 +365,42 @@ export function Viewer(props: Props) {
         </span>
       </div>
     </section>
+  );
+}
+
+/**
+ * Marks the region being worked on. The region is set in percentages of the
+ * image, so it glides from tile to tile but sticks to the image while panning.
+ */
+function Scan(props: {
+  image: { width: number; height: number };
+  area: Rect;
+  paused: boolean;
+  style: React.CSSProperties;
+}) {
+  const { image, area } = props;
+  const percent = (part: number, all: number) => `${(part / all) * 100}%`;
+  return (
+    <div className="layer" style={props.style} aria-hidden="true">
+      <div
+        className={`scan${props.paused ? " paused" : ""}`}
+        style={{
+          left: percent(area.x, image.width),
+          top: percent(area.y, image.height),
+          width: percent(area.width, image.width),
+          height: percent(area.height, image.height),
+        }}
+      >
+        <div className="scan-inside">
+          <div className="scan-grid" />
+          <div className="scan-beam" />
+        </div>
+        <i />
+        <i />
+        <i />
+        <i />
+      </div>
+    </div>
   );
 }
 

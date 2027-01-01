@@ -1,4 +1,5 @@
 import type { EngineEvents, ScannedImage, Stage } from "./engine";
+import type { Rect } from "./view";
 
 export interface Item extends ScannedImage {
   id: string;
@@ -6,6 +7,8 @@ export interface Item extends ScannedImage {
   stage?: Stage;
   fraction: number;
   detail?: { tile: number; tiles: number; step: number; steps: number };
+  /** The tile being worked on. */
+  working?: Rect;
   notice?: string;
   error?: string;
   result?: { path: string; width: number; height: number; seconds: number };
@@ -24,6 +27,7 @@ export type Action =
   | { type: "queue"; ids: string[] }
   | { type: "started"; data: EngineEvents["item.started"] }
   | { type: "stage"; data: EngineEvents["item.stage"] }
+  | { type: "working"; data: EngineEvents["item.working"] }
   | { type: "progress"; data: EngineEvents["item.progress"] }
   | { type: "notice"; data: EngineEvents["item.notice"] }
   | { type: "finished"; data: EngineEvents["item.finished"] }
@@ -83,7 +87,15 @@ export function reduce(queue: Queue, action: Action): Queue {
         selected: action.data.id,
       };
     case "stage":
-      return update(action.data.id, (item) => ({ ...item, stage: action.data.stage }));
+      return update(action.data.id, (item) => ({
+        ...item,
+        stage: action.data.stage,
+        working: undefined,
+      }));
+    case "working": {
+      const { id, ...working } = action.data;
+      return update(id, (item) => ({ ...item, working }));
+    }
     case "progress": {
       const { id, fraction, ...detail } = action.data;
       return update(id, (item) => ({ ...item, fraction, detail }));

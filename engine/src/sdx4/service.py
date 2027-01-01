@@ -385,6 +385,7 @@ class Service:
                 hooks = Hooks(
                     stage=lambda stage, i=item.id: self.emit("item.stage", id=i, stage=stage),
                     progress=self._progress(item.id),
+                    working=self._working(item.id),
                     tile=self._tile(item.id, source.size),
                     notice=lambda text, i=item.id: self.emit("item.notice", id=i, text=text),
                 )
@@ -446,6 +447,16 @@ class Service:
                 )
 
         return report
+
+    def _working(self, item_id: str) -> Callable:
+        return lambda tile: self.emit(
+            "item.working",
+            id=item_id,
+            x=tile.x.start,
+            y=tile.y.start,
+            width=tile.x.size,
+            height=tile.y.size,
+        )
 
     def _tile(self, item_id: str, size: tuple[int, int]) -> Callable:
         ratio = min(1.0, PROXY_SIDE / max(size))

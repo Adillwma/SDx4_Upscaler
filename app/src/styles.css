@@ -524,9 +524,91 @@ details[open] > summary svg {
     0 0 0 1.5px #fff,
     0 0 0 3px #000a;
 }
-.frame.busy {
-  background: linear-gradient(100deg, #fff0 35%, #fff6 50%, #fff0 65%) 0 0 / 300%;
-  animation: slide 1.6s linear infinite;
+/* The region being worked on. Only transform and opacity are animated, so the
+   effect takes next to nothing from the graphics card doing the upscaling. */
+.scan {
+  --glow: #5ce1e6;
+  position: absolute;
+  container-type: size;
+  transition:
+    left 0.3s ease-out,
+    top 0.3s ease-out;
+  box-shadow:
+    0 0 0 1px #5ce1e680,
+    0 0 22px 2px #5ce1e659;
+}
+.scan-inside {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #5ce1e614;
+}
+.scan-grid {
+  position: absolute;
+  inset: -24px 0 0;
+  background:
+    linear-gradient(#5ce1e638 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, #5ce1e638 1px, transparent 1px) 0 0 / 24px 24px;
+  animation: scan-drift 2.4s linear infinite;
+}
+.scan-beam {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 45%, #ff8ad11f 62%, #5ce1e673 98%);
+  border-bottom: 2px solid #e6feff;
+  filter: drop-shadow(0 0 6px var(--glow));
+  animation: scan-sweep 1.9s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.scan i {
+  position: absolute;
+  width: min(20px, 30cqmin);
+  height: min(20px, 30cqmin);
+  border: 0 solid var(--glow);
+  filter: drop-shadow(0 0 4px currentColor);
+  animation: scan-pulse 1.9s ease-in-out infinite;
+}
+.scan i:nth-of-type(1) {
+  top: -3px;
+  left: -3px;
+  border-width: 3px 0 0 3px;
+}
+.scan i:nth-of-type(2) {
+  top: -3px;
+  right: -3px;
+  border-color: #ffde59;
+  border-width: 3px 3px 0 0;
+}
+.scan i:nth-of-type(3) {
+  right: -3px;
+  bottom: -3px;
+  border-width: 0 3px 3px 0;
+}
+.scan i:nth-of-type(4) {
+  bottom: -3px;
+  left: -3px;
+  border-color: #ff8ad1;
+  border-width: 0 0 3px 3px;
+}
+.scan.paused * {
+  animation-play-state: paused;
+}
+@keyframes scan-drift {
+  to {
+    transform: translateY(24px);
+  }
+}
+@keyframes scan-sweep {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes scan-pulse {
+  50% {
+    opacity: 0.45;
+  }
 }
 .divider {
   position: absolute;
@@ -694,6 +776,12 @@ dialog header {
   color: var(--text);
 }
 @media (prefers-reduced-motion: reduce) {
+  .scan * {
+    animation: none !important;
+  }
+  .scan-beam {
+    display: none;
+  }
   *,
   ::before {
     animation-duration: 6s !important;

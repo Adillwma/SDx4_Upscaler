@@ -92,6 +92,9 @@ def test_batch_continues_after_a_bad_file(engine, tmp_path, photo):
     tiles = [e["data"] for e in engine.events if e["event"] == "item.tile"]
     assert tiles and tiles[0]["image"].startswith("data:image/jpeg;base64,")
     assert max(t["x"] + t["width"] for t in tiles) == 300
+    area = ("x", "y", "width", "height")
+    working = [e["data"] for e in engine.events if e["event"] == "item.working"]
+    assert [[w[k] for k in area] for w in working] == [[t[k] for k in area] for t in tiles]
 
 
 def test_pause_resume_cancel(engine, tmp_path, photo):

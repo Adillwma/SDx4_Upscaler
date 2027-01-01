@@ -60,11 +60,14 @@ test("pauses, resumes and cancels", async ({ page, desk }) => {
   await desk.launch();
   await desk.drop(photos);
   await page.getByRole("button", { name: "Upscale 30 images" }).click();
+  await expect(page.locator(".scan")).toBeVisible(); // the first tile has started
   await page.getByRole("button", { name: "Pause" }).click();
   await expect(page.getByRole("status")).toHaveText("Paused");
+  await expect(page.locator(".scan.paused")).toBeVisible(); // marks the tile in progress
   await page.getByRole("button", { name: "Resume" }).click();
   await page.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByRole("button", { name: /^Upscale \d+ images?$/ })).toBeEnabled();
+  await expect(page.locator(".scan")).toHaveCount(0);
   expect(desk.starts).toBe(1);
 });
 

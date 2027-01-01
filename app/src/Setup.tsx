@@ -5,6 +5,8 @@ import { Logo } from "./icons";
 
 export interface SetupStatus {
   installed: boolean;
+  /** An earlier version of the engine is there to build on. */
+  update: boolean;
   can_install: boolean;
 }
 
@@ -36,8 +38,13 @@ export function Setup({ status, onDone }: { status: SetupStatus; onDone: () => v
   return (
     <main className="setup">
       <Logo size={72} />
-      <h1>Set up SDx4</h1>
-      {status.can_install ? (
+      <h1>{status.update ? "Update the engine" : "Set up SDx4"}</h1>
+      {status.can_install && status.update ? (
+        <p>
+          This version of SDx4 comes with a newer engine. Only the parts that changed are downloaded.
+          Your models and settings stay as they are.
+        </p>
+      ) : status.can_install ? (
         <>
           <p>
             SDx4 upscales pictures on your own computer. First it needs to download its engine,
@@ -70,7 +77,7 @@ export function Setup({ status, onDone }: { status: SetupStatus; onDone: () => v
       ) : (
         status.can_install && (
           <button type="button" className="primary" onClick={install}>
-            {error ? "Try again" : "Download and set up"}
+            {error ? "Try again" : status.update ? "Update" : "Download and set up"}
           </button>
         )
       )}

@@ -27,6 +27,7 @@ class Hooks:
 
     stage: Callable[[str], None] = lambda _stage: None
     progress: Callable[[float, int, int, int, int], None] = lambda *_: None
+    working: Callable[[Tile], None] = lambda _tile: None  # a tile is about to start
     tile: Callable[[Tile, np.ndarray], None] = lambda *_: None
     notice: Callable[[str], None] = lambda _text: None
 
@@ -105,6 +106,7 @@ class Upscaler:
 
             def run(pixels: np.ndarray, tile: Tile, total: int = total) -> np.ndarray:
                 control.check()
+                hooks.working(tile)
 
                 def on_step(step: int, steps: int) -> None:
                     fraction = (tile.index + step / steps) / total

@@ -1,6 +1,6 @@
 [project]
 name = "sdx4-engine"
-version = "2.0.0b1"
+version = "2.0.0b2"
 description = "Tiled image upscaling engine and command line for SDx4"
 requires-python = ">=3.12,<3.14"
 license = "GPL-3.0-only"

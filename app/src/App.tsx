@@ -125,6 +125,7 @@ function Main() {
         if (data.stage === "upscaling") imageStarted.current = Date.now();
         dispatch({ type: "stage", data });
       }),
+      engine.on("item.working", (data) => dispatch({ type: "working", data })),
       engine.on("item.progress", (data) => dispatch({ type: "progress", data })),
       engine.on("item.tile", (data) => void live.add(data).catch(() => {})),
       engine.on("item.notice", (data) => {
@@ -389,6 +390,7 @@ function Main() {
             scale={upscale.scale}
             live={live}
             test={test}
+            paused={job === "paused"}
             testing={job === "testing" && testItem.current === selected.id ? testArea : null}
             canTest={!busy && ready}
             onTest={tryArea}

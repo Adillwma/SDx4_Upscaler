@@ -13,6 +13,8 @@ export interface EngineEvents {
     step: number;
     steps: number;
   };
+  /** The tile being worked on, in source pixels. */
+  "item.working": { id: string; x: number; y: number; width: number; height: number };
   "item.tile": { id: string; x: number; y: number; width: number; height: number; image: string };
   "item.notice": { id: string; text: string };
   "item.finished": { id: string; output: string; width: number; height: number; seconds: number };

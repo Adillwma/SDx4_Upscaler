@@ -1,6 +1,6 @@
 [package]
 name = "sdx4-app"
-version = "2.0.0-beta.1"
+version = "2.0.0-beta.2"
 description = "SDx4 image upscaler"
 license = "GPL-3.0-only"
 edition = "2021"
