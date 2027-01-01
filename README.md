@@ -4,10 +4,6 @@ Upscale pictures up to 4× on your own computer with the
 [Stable Diffusion x4 upscaler](https://huggingface.co/stabilityai/stable-diffusion-x4-upscaler).
 Nothing is uploaded.
 
-> **Version 2 is a beta and a complete rewrite.** The original PyQt6 app (v0.9.1) is kept in
-> [`legacy/`](legacy/). The Windows installer and NVIDIA cards haven't been tested yet: please
-> [report](https://github.com/Adillwma/SDx4_Upscaler/issues) what you find.
-
 ## What it does
 
 - **Best or Fast.** Stable Diffusion x4 is the default. Real-ESRGAN models are there for speed, for
