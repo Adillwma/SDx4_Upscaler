@@ -1,6 +1,6 @@
 import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
-import { join, pictureDir } from "@tauri-apps/api/path";
+import { homeDir, join, pictureDir } from "@tauri-apps/api/path";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -93,6 +93,7 @@ function Main() {
   useEffect(() => {
     void connect();
     void pictureDir()
+      .catch(homeDir) // some Linux systems have no pictures folder
       .then((folder) => join(folder, "Upscaled"))
       .then(setDefaultFolder);
   }, [connect]);

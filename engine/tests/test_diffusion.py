@@ -9,7 +9,7 @@ import torch
 from sdx4.control import JobControl
 from sdx4.errors import Cancelled
 from sdx4.image_io import SourceImage
-from sdx4.models import get_model
+from sdx4.models import VARIANT, get_model
 from sdx4.pipeline import Hooks, Upscaler
 from sdx4.settings import UpscaleSettings
 
@@ -70,7 +70,7 @@ def tiny_model(tmp_path_factory):
         scheduler=DDIMScheduler(prediction_type="v_prediction"),
         max_noise_level=350,
     )
-    pipe.save_pretrained(folder / "snapshot")
+    pipe.save_pretrained(folder / "snapshot", variant=VARIANT)
     return folder / "snapshot"
 
 

@@ -22,6 +22,8 @@ export class Desk {
   /** Requests that never reach the engine, to act out a hang. */
   swallow = new Set<string>();
 
+  hasPicturesFolder = true;
+
   constructor(private page: Page) {}
 
   path(name: string) {
@@ -109,6 +111,7 @@ for name, w, h in json.loads(sys.argv[1]):
       case "plugin:dialog|open":
         return this.chosen;
       case "plugin:path|resolve_directory":
+        if (args.directory === 6 && !this.hasPicturesFolder) throw new Error("unknown path");
         return this.folder;
       case "plugin:path|join":
         return join(...(args.paths as [string]));

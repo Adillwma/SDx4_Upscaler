@@ -24,7 +24,7 @@ Nothing is uploaded.
 
 - Windows 10 or later, or Linux. macOS can run it from source but is untested.
 - An NVIDIA card is strongly recommended for Stable Diffusion. Without one, use Fast.
-- Up to 6 GB of disk space for the engine, plus 3.5 GB for the Stable Diffusion model.
+- Up to 6 GB of disk space for the engine, plus 1.7 GB for the Stable Diffusion model.
 - Internet for the first start and for downloading models. After that it works offline.
 
 ## Command line

@@ -120,3 +120,14 @@ test("remembers settings and asks before quitting mid-job", async ({ page, desk 
   await page.getByRole("button", { name: "Stop and quit" }).click();
   await expect.poll(() => desk.opened).toEqual(["destroyed"]);
 });
+
+test("has somewhere to save without a pictures folder", async ({ page, desk }) => {
+  const photos = await desk.pictures(["a.png", 100, 100]);
+  desk.saveSettings(plain);
+  desk.hasPicturesFolder = false;
+  await desk.launch();
+  await desk.drop(photos);
+  await page.getByRole("button", { name: "Upscale 1 image" }).click();
+  await expect(page.getByRole("button", { name: "Show in folder" })).toBeVisible();
+  expect(existsSync(desk.path("Upscaled/a_x4.png"))).toBe(true);
+});

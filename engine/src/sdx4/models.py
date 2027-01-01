@@ -21,6 +21,9 @@ import httpx
 from .errors import Cancelled, EngineError
 from .settings import models_dir
 
+# Half-precision weights: half the download, and no visible difference.
+VARIANT = "fp16"
+
 Progress = Callable[[int, int | None], None]
 
 
@@ -65,7 +68,7 @@ CATALOGUE = {
             "Invents the most convincing detail. Slow; an NVIDIA GPU is recommended.",
             "CreativeML Open RAIL++-M",
             "https://huggingface.co/stabilityai/stable-diffusion-x4-upscaler",
-            3_500_000_000,
+            1_740_000_000,
             repo="stabilityai/stable-diffusion-x4-upscaler",
             revision="572c99286543a273bfd17fac263db5a77be12c4c",
         ),
@@ -194,7 +197,11 @@ def _download_repo(spec: ModelSpec, progress: Progress, stop: threading.Event) -
     def fetch() -> None:
         try:
             outcome["path"] = StableDiffusionUpscalePipeline.download(
-                spec.repo, revision=spec.revision, cache_dir=spec.path, use_safetensors=True
+                spec.repo,
+                revision=spec.revision,
+                cache_dir=spec.path,
+                use_safetensors=True,
+                variant=VARIANT,
             )
         except Exception as exc:
             outcome["error"] = exc

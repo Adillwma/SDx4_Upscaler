@@ -10,7 +10,7 @@ import torch
 
 from ..device import free_memory, largest_tile
 from ..errors import EngineError
-from ..models import snapshot_path
+from ..models import VARIANT, snapshot_path
 from . import Backend
 
 log = logging.getLogger(__name__)
@@ -27,7 +27,7 @@ class DiffusionBackend(Backend):
         # Half precision on a CPU is slower, not faster.
         dtype = torch.float16 if half and device.type != "cpu" else torch.float32
         self.pipe = StableDiffusionUpscalePipeline.from_pretrained(
-            snapshot_path(spec), dtype=dtype, local_files_only=True
+            snapshot_path(spec), dtype=dtype, variant=VARIANT, local_files_only=True
         )
         self.pipe.set_progress_bar_config(disable=True)
         # The decoder overflows at half precision, which shows up as black tiles.
