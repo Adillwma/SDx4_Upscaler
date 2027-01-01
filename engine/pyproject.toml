@@ -1,0 +1,47 @@
+[project]
+name = "sdx4-engine"
+version = "2.0.0b1"
+description = "Tiled image upscaling engine and command line for SDx4"
+requires-python = ">=3.12,<3.14"
+license = "GPL-3.0-only"
+authors = [{ name = "Adill Al-Ashgar" }]
+dependencies = [
+    "accelerate>=1.10",
+    "diffusers>=0.44",
+    "httpx>=0.27",
+    "huggingface-hub>=1.0",
+    "numpy>=2.0",
+    "opencv-python-headless>=4.10",
+    "pillow>=11.0",
+    "platformdirs>=4.3",
+    "psutil>=6.0",
+    "pydantic>=2.9",
+    "safetensors>=0.5",
+    "spandrel>=0.4.1",
+    "torch>=2.10",
+    "transformers>=5.0",
+]
+
+[project.scripts]
+sdx4 = "sdx4.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sdx4"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["weights: needs downloaded model weights (set SDX4_TEST_WEIGHTS=1)"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

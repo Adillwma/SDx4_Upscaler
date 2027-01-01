@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+dist/
+node_modules/
+target/
+app/src-tauri/gen/schemas/
+app/src-tauri/resources/engine/*
+!app/src-tauri/resources/engine/README.md
+app/src-tauri/binaries/
+.DS_Store
