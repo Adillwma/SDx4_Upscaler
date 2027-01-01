@@ -32,6 +32,7 @@ def _parser() -> argparse.ArgumentParser:
     up.add_argument("--precision", choices=("auto", "full"))
     up.add_argument("--faces", dest="restore_faces", action="store_true", default=None)
     up.add_argument("--face-strength", type=float, help="0 to 1")
+    up.add_argument("--blend", type=float, help="share of the original to mix back in, 0 to 1")
     up.add_argument("--steps", type=int, help="diffusion steps")
     up.add_argument("--guidance", type=float, help="how strongly to follow the prompt")
     up.add_argument("--noise-level", type=int, help="higher invents more detail")
@@ -114,7 +115,10 @@ def _upscale(args: argparse.Namespace) -> int:
         try:
             source = image_io.load(path)
             pixels = upscaler.upscale(source, settings, hooks=hooks)
-            target = image_io.output_path(args.output, path, settings.scale, settings.format)
+            pixels = image_io.blend_original(source, pixels, settings.blend)
+            target = image_io.output_path(
+                args.output, path, settings.scale, settings.format, settings.blend
+            )
             image_io.save(
                 image_io.to_pil(source, pixels),
                 target,

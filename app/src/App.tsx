@@ -31,7 +31,7 @@ const EXTENSIONS = ["png", "jpg", "jpeg", "webp", "bmp", "tif", "tiff", "gif"];
 /** How long cancelling may take before the engine is stopped by force. */
 const CANCEL_PATIENCE = 8000;
 
-type Job = "idle" | "running" | "paused" | "stopping" | "testing";
+type Job = "idle" | "blending" | "running" | "paused" | "stopping" | "testing";
 type Device = { type: string; name: string };
 
 const live = new LivePreview();
@@ -133,6 +133,8 @@ function Main() {
         dispatch({ type: "notice", data });
       }),
       engine.on("item.finished", (data) => dispatch({ type: "finished", data })),
+      engine.on("item.blended", (data) => dispatch({ type: "blended", data })),
+      engine.on("item.blend_failed", ({ error }) => fail(error)),
       engine.on("item.failed", (data) => dispatch({ type: "failed", data })),
       engine.on("job.finished", () => {
         dispatch({ type: "stopped" });
@@ -289,7 +291,8 @@ function Main() {
   const upscale = settings.upscale;
   const change = (part: Partial<UpscaleSettings>) => {
     setSettings((s) => s && { ...s, upscale: { ...s.upscale, ...part } });
-    setTest(null);
+    // The blend and the file type don't change what the model produced.
+    if (Object.keys(part).some((key) => !["blend", "format", "quality"].includes(key))) setTest(null);
   };
   const outputDir = settings.output_dir ?? defaultFolder;
   const model = models.find((m) => m.id === upscale.model);
@@ -306,6 +309,20 @@ function Main() {
     try {
       await engine.call("job.start", {
         items: pending.map(({ id, path }) => ({ id, path })),
+        output_dir: outputDir,
+        settings: upscale,
+      });
+    } catch (e) {
+      setJob("idle");
+      fail((e as Error).message);
+    }
+  };
+  const saveBlend = async (chosen: Item[]) => {
+    setMessage(null);
+    setJob("blending");
+    try {
+      await engine.call("job.blend", {
+        items: chosen.map(({ id, path, result }) => ({ id, path, master: result!.master! })),
         output_dir: outputDir,
         settings: upscale,
       });
@@ -346,6 +363,9 @@ function Main() {
 
   const active = queue.items.find((i) => i.status === "running");
   const finished = queue.items.filter((i) => i.status === "done");
+  // Finished images whose saved file doesn't have the blend that is shown.
+  const unsaved = finished.filter((i) => i.result!.master && i.result!.blend !== upscale.blend);
+  const selectedUnsaved = unsaved.find((i) => i.id === queue.selected);
   const count = pending.length === 1 ? "1 image" : `${pending.length} images`;
 
   return (
@@ -388,6 +408,7 @@ function Main() {
           <Viewer
             item={selected}
             scale={upscale.scale}
+            blend={upscale.blend}
             live={live}
             test={test}
             paused={job === "paused"}
@@ -428,6 +449,16 @@ function Main() {
         <div className="run">
           {job === "idle" ? (
             <>
+              {selectedUnsaved && (
+                <button type="button" className="strong" onClick={() => saveBlend([selectedUnsaved])}>
+                  Save this blend
+                </button>
+              )}
+              {unsaved.length > 1 && (
+                <button type="button" onClick={() => saveBlend(unsaved)}>
+                  Save blend for all {unsaved.length} images
+                </button>
+              )}
               {finished.length > 0 && (
                 <button
                   type="button"
@@ -460,7 +491,9 @@ function Main() {
                   ? "Stopping"
                   : job === "paused"
                     ? "Paused"
-                    : job === "testing"
+                    : job === "blending"
+                      ? "Saving the blend"
+                      : job === "testing"
                       ? "Trying the area"
                       : progressText(pending, active, imageStarted.current)}
               </p>

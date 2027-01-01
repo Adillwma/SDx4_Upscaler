@@ -24,6 +24,8 @@ export interface TestResult extends Rect {
 interface Props {
   item: Item;
   scale: number;
+  /** Share of the original to show mixed into the result. */
+  blend: number;
   live: LivePreview;
   test: TestResult | null;
   testing: Rect | null;
@@ -142,6 +144,9 @@ export function Viewer(props: Props) {
 
   const running = item.status === "running" && live.itemId === item.id;
   const result = item.status === "done" ? item.result : undefined;
+  // Prefer the unblended result: the blend is then shown by fading it.
+  const shown = result && (result.master ?? result.path);
+  const opacity = result && !result.master ? 1 : 1 - props.blend;
   const ownTest = !running && !result && test?.itemId === item.id ? test : null;
   const comparing = !!result || !!ownTest;
   const factor = result ? result.width / item.width : props.scale;
@@ -149,9 +154,9 @@ export function Viewer(props: Props) {
   const area = room.width ? visible(view, image, room) : null;
   const screenZoom = view.zoom * devicePixelRatio;
   const before = useImage(item.path, onError);
-  const after = useImage(result?.path, onError);
+  const after = useImage(shown, onError);
   const beforeDetail = useDetail(item.path, image, area, screenZoom, 1);
-  const afterDetail = useDetail(result?.path, result, area, screenZoom, factor);
+  const afterDetail = useDetail(shown, result, area, screenZoom, factor);
 
   const place = (r: Rect) => ({
     left: view.x + r.x * view.zoom,
@@ -252,10 +257,10 @@ export function Viewer(props: Props) {
           />
         )}
 
-        {running && <LiveLayer live={live} style={whole} />}
+        {running && <LiveLayer live={live} style={{ ...whole, opacity }} />}
 
         {comparing && (
-          <div className="after" style={{ clipPath: `inset(0 0 0 ${divider}px)` }}>
+          <div className="after" style={{ clipPath: `inset(0 0 0 ${divider}px)`, opacity }}>
             {result && <div className="paper" style={whole} />}
             {result && after && (
               <img className="layer" src={after} style={whole} alt="" draggable={false} />

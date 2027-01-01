@@ -212,6 +212,19 @@ export function Settings(props: Props) {
       </div>
 
       <div className="group">
+        <Slider
+          label="Blend with original"
+          hint="Mixes the original back in for a more natural look. You can still change it after upscaling."
+          value={s.blend}
+          min={0}
+          max={1}
+          step={0.05}
+          show={(v) => `${Math.round(v * 100)}%`}
+          onChange={(blend) => onChange({ blend })}
+        />
+      </div>
+
+      <div className="group">
         <Choice
           label="Save as"
           value={s.format}

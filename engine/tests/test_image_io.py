@@ -119,3 +119,11 @@ def test_other_formats_are_refused_whatever_their_name(tmp_path):
     Image.new("RGB", (8, 8)).save(tmp_path / "fake.png", "EPS")
     with pytest.raises(EngineError, match="not an image"):
         image_io.load(tmp_path / "fake.png")
+
+
+def test_blending_mixes_in_the_original():
+    source = image_io.SourceImage(np.full((10, 20, 3), 100, np.uint8))
+    upscaled = np.full((40, 80, 3), 200, np.uint8)
+    for amount, expected in ((0, 200), (0.25, 175), (1, 100)):
+        result = image_io.blend_original(source, upscaled, amount)
+        assert result.shape == (40, 80, 3) and (result == expected).all()

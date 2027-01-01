@@ -136,3 +136,20 @@ test("has somewhere to save without a pictures folder", async ({ page, desk }) =
   await expect(page.getByRole("button", { name: "Show in folder" })).toBeVisible();
   expect(existsSync(desk.path("Upscaled/a_x4.png"))).toBe(true);
 });
+
+test("changes the blend after upscaling and saves it as a new file", async ({ page, desk }) => {
+  const photos = await desk.pictures(["a.png", 200, 150]);
+  desk.saveSettings(plain);
+  await desk.launch();
+  await desk.drop(photos);
+  await page.getByRole("button", { name: "Upscale 1 image" }).click();
+  await expect(page.getByRole("button", { name: "Show in folder" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save this blend" })).toBeHidden();
+  await page.getByRole("slider", { name: /Blend with original/ }).fill("0.4");
+  await expect(page.locator(".after")).toHaveCSS("opacity", "0.6");
+  await page.getByRole("button", { name: "Save this blend" }).click();
+  await expect(page.getByRole("button", { name: "Save this blend" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Show in folder" })).toBeVisible();
+  expect(existsSync(desk.path("Upscaled/a_x4.png"))).toBe(true);
+  expect(existsSync(desk.path("Upscaled/a_x4_blend40.png"))).toBe(true);
+});

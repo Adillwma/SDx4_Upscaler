@@ -22,6 +22,7 @@ in `app/src/engine.ts`; the engine validates them in `engine/src/sdx4/service.py
 | `image.open` | Preview of an image, up to 1600 px |
 | `image.view` | Part of an image at screen resolution, for zooming |
 | `job.start` | Upscales a list of images; reports through `item.*` and `job.*` events |
+| `job.blend` | Saves finished images again with another blend, without upscaling them again |
 | `job.test` | Upscales one small area; ends with a `test.*` event |
 | `job.pause`, `.resume`, `.cancel` | Take effect at the next tile or diffusion step |
 

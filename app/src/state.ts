@@ -11,7 +11,14 @@ export interface Item extends ScannedImage {
   working?: Rect;
   notice?: string;
   error?: string;
-  result?: { path: string; width: number; height: number; seconds: number };
+  result?: {
+    path: string;
+    master: string | null;
+    blend: number;
+    width: number;
+    height: number;
+    seconds: number;
+  };
 }
 
 export interface Queue {
@@ -31,6 +38,7 @@ export type Action =
   | { type: "progress"; data: EngineEvents["item.progress"] }
   | { type: "notice"; data: EngineEvents["item.notice"] }
   | { type: "finished"; data: EngineEvents["item.finished"] }
+  | { type: "blended"; data: EngineEvents["item.blended"] }
   | { type: "failed"; data: EngineEvents["item.failed"] }
   | { type: "stopped" };
 
@@ -110,6 +118,13 @@ export function reduce(queue: Queue, action: Action): Queue {
         fraction: 1,
         stage: undefined,
         result: { path: output, ...size },
+      }));
+    }
+    case "blended": {
+      const { id, output, blend } = action.data;
+      return update(id, (item) => ({
+        ...item,
+        result: item.result && { ...item.result, path: output, blend },
       }));
     }
     case "failed":

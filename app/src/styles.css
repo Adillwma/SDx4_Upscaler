@@ -149,6 +149,11 @@ button.primary:disabled {
   color: var(--soft);
   opacity: 1;
 }
+button.strong {
+  border-color: var(--accent);
+  background: var(--select);
+  font-weight: 600;
+}
 button.quiet {
   background: none;
   border-color: transparent;

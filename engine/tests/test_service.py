@@ -156,3 +156,34 @@ def test_engine_exits_when_the_app_goes_away(engine, tmp_path, photo):
     engine.call("job.start", job(tmp_path, *[photo] * 200))
     engine.wait("item.started")
     assert engine.close() == 0
+
+
+def test_blend_can_be_changed_after_upscaling(engine, tmp_path, photo):
+    engine.call("job.start", job(tmp_path, photo, blend=0.5))
+    first = engine.wait("item.finished")
+    engine.wait("job.finished")
+    assert first["output"].endswith("phöto_x4_blend50.png")
+    assert first["master"] != first["output"]
+
+    request = job(tmp_path, photo, blend=0)
+    request["items"][0]["master"] = first["master"]
+    assert "error" not in engine.call("job.blend", request)
+    full = engine.wait("item.blended")
+    engine.wait("job.finished")
+    # Going back to no blend gives exactly what upscaling without one gives.
+    engine.call("job.start", job(tmp_path, photo))
+    plain = engine.wait("item.finished")
+    engine.wait("job.finished")
+    assert plain["master"] == plain["output"]
+    a, b = (np.asarray(Image.open(f["output"])) for f in (full, plain))
+    np.testing.assert_array_equal(a, b)
+    half = np.asarray(Image.open(first["output"])).astype(int)
+    enlarged = np.asarray(Image.open(photo).resize((1200, 800), Image.Resampling.LANCZOS))
+    assert np.abs(half - (a.astype(int) + enlarged) / 2).max() <= 1
+
+    Image.new("RGB", (50, 70)).save(photo)
+    engine.call("job.blend", request)
+    assert "has changed" in engine.wait("item.blend_failed")["error"]
+    engine.wait("job.finished")
+    assert engine.close() == 0
+    assert not list((tmp_path / "cache" / "masters").iterdir())

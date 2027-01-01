@@ -8,6 +8,7 @@ import tempfile
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+import cv2
 import numpy as np
 import psutil
 from PIL import Image, ImageCms, ImageOps
@@ -137,6 +138,14 @@ def resize(pixels: np.ndarray, size: tuple[int, int]) -> np.ndarray:
     return np.asarray(Image.fromarray(pixels).resize(size, Image.Resampling.LANCZOS))
 
 
+def blend_original(source: SourceImage, pixels: np.ndarray, amount: float) -> np.ndarray:
+    """Mix the plainly enlarged original back into an upscaled image."""
+    if amount <= 0:
+        return pixels
+    original = resize(source.rgb, (pixels.shape[1], pixels.shape[0]))
+    return cv2.addWeighted(original, amount, pixels, 1 - amount, 0)
+
+
 def to_pil(source: SourceImage, rgb: np.ndarray) -> Image.Image:
     """Rebuild an image from upscaled pixels and the source's other channels."""
     image = Image.fromarray(rgb)
@@ -147,9 +156,11 @@ def to_pil(source: SourceImage, rgb: np.ndarray) -> Image.Image:
     return image
 
 
-def output_path(folder: Path, source: Path, scale: int, fmt: str) -> Path:
+def output_path(folder: Path, source: Path, scale: int, fmt: str, blend: float = 0) -> Path:
     """A file name that never replaces an existing file."""
     base = f"{source.stem}_x{scale}"
+    if blend > 0:
+        base += f"_blend{round(blend * 100)}"
     path = folder / f"{base}.{fmt}"
     number = 2
     while path.exists():

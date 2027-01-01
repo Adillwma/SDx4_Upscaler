@@ -18,6 +18,10 @@ def config_dir() -> Path:
     return Path(os.environ.get("SDX4_CONFIG_DIR") or platformdirs.user_config_dir(APP, False))
 
 
+def cache_dir() -> Path:
+    return Path(os.environ.get("SDX4_CACHE_DIR") or platformdirs.user_cache_dir(APP, False))
+
+
 def models_dir() -> Path:
     data = platformdirs.user_data_dir(APP, False)
     return Path(os.environ.get("SDX4_MODELS_DIR") or Path(data) / "models")
@@ -34,6 +38,8 @@ class UpscaleSettings(BaseModel):
 
     restore_faces: bool = False
     face_strength: float = Field(0.6, ge=0, le=1)
+
+    blend: float = Field(0, ge=0, le=1, description="share of the original in the saved image")
 
     steps: int = Field(30, ge=4, le=150)
     guidance: float = Field(0, ge=0, le=20)

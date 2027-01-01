@@ -17,7 +17,18 @@ export interface EngineEvents {
   "item.working": { id: string; x: number; y: number; width: number; height: number };
   "item.tile": { id: string; x: number; y: number; width: number; height: number; image: string };
   "item.notice": { id: string; text: string };
-  "item.finished": { id: string; output: string; width: number; height: number; seconds: number };
+  "item.finished": {
+    id: string;
+    output: string;
+    /** The result without blending, or null if it couldn't be kept. */
+    master: string | null;
+    blend: number;
+    width: number;
+    height: number;
+    seconds: number;
+  };
+  "item.blended": { id: string; output: string; blend: number };
+  "item.blend_failed": { id: string; error: string };
   "item.failed": { id: string; error: string };
   "item.cancelled": { id: string };
   "job.finished": { done: number; failed: number; cancelled: boolean };
@@ -43,6 +54,8 @@ export interface UpscaleSettings {
   tile: number | null;
   restore_faces: boolean;
   face_strength: number;
+  /** Share of the original in the saved image, 0 to 1. */
+  blend: number;
   steps: number;
   guidance: number;
   noise_level: number;
@@ -108,6 +121,14 @@ interface Calls {
   ];
   "job.start": [
     { items: { id: string; path: string }[]; output_dir: string; settings: UpscaleSettings },
+    null,
+  ];
+  "job.blend": [
+    {
+      items: { id: string; path: string; master: string }[];
+      output_dir: string;
+      settings: UpscaleSettings;
+    },
     null,
   ];
   "job.test": [

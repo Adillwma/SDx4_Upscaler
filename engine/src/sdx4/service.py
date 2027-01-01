@@ -10,6 +10,7 @@ import base64
 import json
 import logging
 import os
+import shutil
 import sys
 import threading
 import time
@@ -20,13 +21,14 @@ from pathlib import Path
 from typing import Any, TextIO
 
 import numpy as np
+import psutil
 from PIL import Image
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from . import __version__, image_io, models
 from .control import JobControl
 from .errors import Cancelled, EngineError
-from .settings import AppSettings, UpscaleSettings, load_settings, save_settings
+from .settings import AppSettings, UpscaleSettings, cache_dir, load_settings, save_settings
 
 log = logging.getLogger(__name__)
 
@@ -45,6 +47,16 @@ class JobItem(Params):
 
 class JobParams(Params):
     items: list[JobItem] = Field(min_length=1)
+    output_dir: str = Field(min_length=1)
+    settings: UpscaleSettings
+
+
+class BlendItem(JobItem):
+    master: str
+
+
+class BlendParams(Params):
+    items: list[BlendItem] = Field(min_length=1)
     output_dir: str = Field(min_length=1)
     settings: UpscaleSettings
 
@@ -117,6 +129,41 @@ class ImageCache:
             return image
 
 
+class Masters:
+    """Results without any blending, kept so that the blend can still be changed.
+
+    Only needed when the saved file itself is blended. They live in a folder per
+    engine process; what a killed engine left behind is removed by a later one.
+    """
+
+    KEEP_SECONDS = 12 * 3600
+
+    def __init__(self) -> None:
+        self._root = cache_dir() / "masters"
+        self._folder = self._root / str(os.getpid())
+        self._count = 0
+        for old in self._root.glob("*"):
+            try:
+                alive = old.name.isdigit() and psutil.pid_exists(int(old.name))
+                if not alive and time.time() - old.stat().st_mtime > self.KEEP_SECONDS:
+                    shutil.rmtree(old, ignore_errors=True)
+            except OSError:
+                pass
+
+    def add(self, source: image_io.SourceImage, pixels: np.ndarray) -> Path | None:
+        self._count += 1
+        path = self._folder / f"{self._count}.png"
+        try:
+            image_io.save(image_io.to_pil(source, pixels), path, "png", source)
+        except OSError:
+            log.warning("no room to keep the unblended result", exc_info=True)
+            return None
+        return path
+
+    def clear(self) -> None:
+        shutil.rmtree(self._folder, ignore_errors=True)
+
+
 class Service:
     def __init__(self, output: TextIO):
         self._output = output
@@ -125,6 +172,7 @@ class Service:
         self._control: JobControl | None = None
         self._downloads: dict[str, threading.Event] = {}
         self._cache = ImageCache()
+        self._masters = Masters()
         self._views = ThreadPoolExecutor(2, "view")
         # One worker: models are not thread safe and share the GPU.
         self._worker = ThreadPoolExecutor(1, "job")
@@ -143,6 +191,7 @@ class Service:
             "image.open": (PathParams, self.open_image, True),
             "image.view": (ViewParams, self.view_image, True),
             "job.start": (JobParams, self.start_job, False),
+            "job.blend": (BlendParams, self.start_blend, False),
             "job.test": (TestParams, self.start_test, False),
             "job.pause": (NoParams, lambda _: self._signal("pause"), False),
             "job.resume": (NoParams, lambda _: self._signal("resume"), False),
@@ -170,6 +219,7 @@ class Service:
             stop.set()
         self._views.shutdown(wait=False, cancel_futures=True)
         self._worker.shutdown(wait=True, cancel_futures=True)
+        self._masters.clear()
 
     def handle(self, line: str) -> None:
         request_id = None
@@ -347,6 +397,9 @@ class Service:
         models.get_model(params.settings.model)
         self._begin(self._batch, params)
 
+    def start_blend(self, params: BlendParams) -> None:
+        self._begin(self._blend, params)
+
     def start_test(self, params: TestParams) -> None:
         models.get_model(params.settings.model)
         self._begin(self._test, params)
@@ -366,14 +419,44 @@ class Service:
             self._control = None
         self.emit(event[0], **event[1])
 
-    def _batch(self, params: JobParams, control: JobControl) -> tuple[str, dict]:
-        from .pipeline import Hooks
-
-        folder = Path(params.output_dir).expanduser()
+    def _output_folder(self, given: str) -> Path:
+        folder = Path(given).expanduser()
         try:
             folder.mkdir(parents=True, exist_ok=True)
         except OSError as exc:
             raise EngineError(f"The output folder can't be used: {exc.strerror}.") from exc
+        return folder
+
+    def _blend(self, params: BlendParams, control: JobControl) -> tuple[str, dict]:
+        """Save finished images again with another blend, without upscaling them again."""
+        folder = self._output_folder(params.output_dir)
+        done = failed = 0
+        for item in params.items:
+            try:
+                control.check()
+                source, master = image_io.load(item.path), image_io.load(item.master)
+                (w, h), (mw, mh) = source.size, master.size
+                scale = round(mw / w)
+                if (w * scale, h * scale) != (mw, mh):
+                    raise EngineError("The original image has changed. Upscale it again.")
+                settings = params.settings.model_copy(update={"scale": scale})
+                target = self._save(item.path, source, master.rgb, folder, settings)
+            except Cancelled:
+                return "job.finished", {"done": done, "failed": failed, "cancelled": True}
+            except Exception as exc:
+                if not isinstance(exc, EngineError):
+                    log.exception("%s failed", item.path)
+                failed += 1
+                self.emit("item.blend_failed", id=item.id, error=_message(exc))
+                continue
+            done += 1
+            self.emit("item.blended", id=item.id, output=str(target), blend=params.settings.blend)
+        return "job.finished", {"done": done, "failed": failed, "cancelled": False}
+
+    def _batch(self, params: JobParams, control: JobControl) -> tuple[str, dict]:
+        from .pipeline import Hooks
+
+        folder = self._output_folder(params.output_dir)
         done = failed = 0
         cancelled = False
         for item in params.items:
@@ -391,7 +474,9 @@ class Service:
                 )
                 pixels = self._upscaler.upscale(source, params.settings, control, hooks)
                 self.emit("item.stage", id=item.id, stage="saving")
+                blend = params.settings.blend
                 target = self._save(item.path, source, pixels, folder, params.settings)
+                master = self._masters.add(source, pixels) if blend > 0 else target
             except Cancelled:
                 cancelled = True
                 self.emit("item.cancelled", id=item.id)
@@ -407,6 +492,8 @@ class Service:
                 "item.finished",
                 id=item.id,
                 output=str(target),
+                master=str(master) if master else None,
+                blend=blend,
                 width=pixels.shape[1],
                 height=pixels.shape[0],
                 seconds=round(time.monotonic() - started, 1),
@@ -414,7 +501,10 @@ class Service:
         return "job.finished", {"done": done, "failed": failed, "cancelled": cancelled}
 
     def _save(self, path, source, pixels, folder: Path, settings: UpscaleSettings) -> Path:
-        target = image_io.output_path(folder, Path(path), settings.scale, settings.format)
+        target = image_io.output_path(
+            folder, Path(path), settings.scale, settings.format, settings.blend
+        )
+        pixels = image_io.blend_original(source, pixels, settings.blend)
         try:
             image_io.save(
                 image_io.to_pil(source, pixels),

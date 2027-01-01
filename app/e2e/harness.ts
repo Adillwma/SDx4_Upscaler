@@ -72,6 +72,7 @@ for name, w, h in json.loads(sys.argv[1]):
     const child = spawn(python!, ["-m", "sdx4", "serve"], {
       env: {
         ...process.env,
+        SDX4_CACHE_DIR: this.path("cache"),
         SDX4_CONFIG_DIR: this.path("config"),
         SDX4_MODELS_DIR: process.env.SDX4_MODELS_DIR ?? this.path("models"),
       },
@@ -116,7 +117,7 @@ for name, w, h in json.loads(sys.argv[1]):
       case "plugin:path|join":
         return join(...(args.paths as [string]));
       case "plugin:app|version":
-        return "2.0.0-beta.2";
+        return "2.0.0-beta.3";
       case "plugin:opener|reveal_item_in_dir":
         return void this.opened.push(...[args.paths ?? args.path].flat());
       case "plugin:window|destroy":

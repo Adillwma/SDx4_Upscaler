@@ -31,7 +31,7 @@ describe("queue", () => {
   it("returns a stopped image to waiting and keeps finished ones", () => {
     let queue = filled();
     const [a, b] = queue.items.map((i) => i.id);
-    const finished = { id: a, output: "/out/a.png", width: 400, height: 200, seconds: 3 };
+    const finished = { id: a, output: "/out/a.png", master: null, blend: 0, width: 400, height: 200, seconds: 3 };
     queue = reduce(queue, { type: "finished", data: finished });
     queue = reduce(queue, { type: "started", data: { id: b } });
     queue = reduce(queue, { type: "stopped" });

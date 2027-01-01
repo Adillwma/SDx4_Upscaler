@@ -11,6 +11,8 @@ Nothing is uploaded.
 - **Large images on modest hardware.** Images are processed in overlapping tiles that are blended
   into each other. Tile size follows your free memory, and shrinks by itself if memory runs out.
 - **Try before you wait.** Upscale one small area first, then compare before and after with a slider.
+- **Blend with the original.** Mix some of the original back in for a more natural look, before or
+  after upscaling, and see the change at once.
 - **Batches.** Add folders, pause, resume or cancel. One bad file doesn't stop the rest, and existing
   files are never overwritten.
 - **Your picture stays your picture.** Transparency, colour profiles, orientation and camera details
