@@ -91,10 +91,12 @@ test("recovers when the engine crashes", async ({ page, desk }) => {
   const photos = await desk.pictures(["a.png", 200, 200]);
   desk.saveSettings(plain);
   await desk.launch();
+  desk.swallow.add("image.open"); // still waiting for its reply when the engine dies
   await desk.drop(photos);
   await expect(page.getByRole("button", { name: "Upscale 1 image" })).toBeEnabled();
   desk.process!.kill("SIGKILL");
   await expect(page.getByRole("alert")).toContainText("stopped unexpectedly");
+  desk.swallow.clear();
   await page.getByRole("button", { name: "Start the engine again" }).click();
   await page.getByRole("button", { name: "Upscale 1 image" }).click();
   await expect(page.getByRole("button", { name: "Show in folder" })).toBeVisible();

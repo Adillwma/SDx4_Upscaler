@@ -124,6 +124,9 @@ interface Calls {
   "job.cancel": [Record<string, never>, null];
 }
 
+/** What calls fail with when the engine ends before answering. */
+export const ENGINE_STOPPED = "The engine stopped.";
+
 type Pending = { resolve: (value: never) => void; reject: (error: Error) => void };
 type Listener = (data: never) => void;
 
@@ -180,7 +183,7 @@ export class EngineClient {
   abandon() {
     const waiting = [...this.pending.values()];
     this.pending.clear();
-    for (const { reject } of waiting) reject(new Error("The engine stopped."));
+    for (const { reject } of waiting) reject(new Error(ENGINE_STOPPED));
   }
 
   ended(data: EngineEvents["exit"]) {

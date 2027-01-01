@@ -7,6 +7,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
 import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from "react";
 import {
+  ENGINE_STOPPED,
   engine,
   killEngine,
   startEngine,
@@ -67,7 +68,10 @@ function Main() {
   items.current = queue.items;
   const testItem = useRef("");
 
-  const fail = useCallback((text: string, log?: string) => setMessage({ text, log }), []);
+  const fail = useCallback((text: string, log?: string) => {
+    // The exit event explains this better, and includes the engine's log.
+    if (text !== ENGINE_STOPPED) setMessage({ text, log });
+  }, []);
   const refreshModels = useCallback(
     () =>
       engine
